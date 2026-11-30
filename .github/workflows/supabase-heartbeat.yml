@@ -1,0 +1,28 @@
+name: Supabase Keep-Alive Heartbeat
+
+on:
+  schedule:
+    # Se ejecuta lunes, miércoles y viernes a las 10:00 UTC (~07:00 AM ART)
+    - cron: '0 10 * * 1,3,5'
+  workflow_dispatch:
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          echo "Pinging Supabase project to prevent auto-pause..."
+          RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
+            "${{ secrets.SUPABASE_URL }}/rest/v1/site_content?select=key&limit=1")
+          
+          echo "Supabase response code: $RESPONSE"
+          if [ "$RESPONSE" -ge 200 ] && [ "$RESPONSE" -lt 500 ]; then
+            echo "Project is active and responded successfully."
+            exit 0
+          else
+            echo "Unexpected response or error from Supabase."
+            exit 1
+          fi
